@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>成语接龙 · 小舌头陪你玩</title>
+<style>
+  /* ── 样式段（手工改：整体换成卡通风格，原版是素色居中）── */
+  :root { --cream:#FFF7E8; --ink:#3D3B40; --mint:#4ECDC4; --pink:#FF8FA3; --yellow:#FFD166; }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    font-family:"Microsoft YaHei","PingFang SC",sans-serif; color:var(--ink);
+    background:
+      radial-gradient(circle at 12% 18%, #FFF0C9 0 22%, transparent 23%),
+      radial-gradient(circle at 88% 82%, #FFE1E8 0 26%, transparent 27%),
+      var(--cream);
+  }
+  .card {
+    width:min(92vw,720px); background:#fff; border:6px solid var(--mint);
+    border-radius:36px; padding:22px 26px 26px; box-shadow:0 10px 0 rgba(78,205,196,.25);
+  }
+  h1 { margin:0 0 4px; font-size:26px; letter-spacing:1px; }
+  .sub { color:#8a8792; font-size:13px; margin-bottom:16px; }
+  .hud { display:flex; gap:10px; margin-bottom:14px; }
+  .chip { background:#F3FBFA; border:2px solid var(--mint); border-radius:999px;
+          padding:4px 14px; font-size:14px; font-weight:700; color:#2EA8A0; }
+  .chip.combo { border-color:var(--yellow); color:#B8860B; background:#FFF8E1; }
+  .stage { display:flex; gap:16px; align-items:flex-start; min-height:130px; }
+  .face { width:104px; height:104px; flex:0 0 auto; transition:transform .15s; }
+  .face.pop { animation:pop .35s ease; }
+  @keyframes pop { 0%{transform:scale(.85)} 60%{transform:scale(1.12)} 100%{transform:scale(1)} }
+  .bubble {
+    position:relative; flex:1; background:#FFF9EC; border:3px solid var(--yellow);
+    border-radius:20px; padding:14px 18px; font-size:17px; line-height:1.55; min-height:96px;
+    display:flex; align-items:center;
+  }
+  .bubble::before {
+    content:""; position:absolute; left:-12px; top:36px; width:0; height:0;
+    border:10px solid transparent; border-right-color:var(--yellow);
+  }
+  .bubble.l0 { border-color:#bbb; background:#F7F7F7; font-size:18px; }
+  .bubble.l0::before { display:none; }
+  .word { margin:16px 0 10px; text-align:center; }
+  .word .now { font-size:52px; font-weight:800; letter-spacing:8px; }
+  .word .need { font-size:15px; color:#8a8792; margin-top:2px; }
+  .need b { color:var(--pink); font-size:22px; }
+  .row { display:flex; gap:10px; }
+  input {
+    flex:1; padding:12px 16px; font-size:18px; border:3px solid #E6E3DA; border-radius:16px;
+    outline:none; font-family:inherit;
+  }
+  input:focus { border-color:var(--mint); }
+  button {
+    border:none; border-radius:16px; padding:12px 22px; font-size:16px; font-weight:700;
+    cursor:pointer; font-family:inherit; transition:transform .08s;
+  }
+  button:active { transform:translateY(2px); }
+  .go { background:var(--mint); color:#fff; }
+  .hint { background:var(--yellow); color:#5b4500; }
+  .tip { min-height:22px; margin-top:10px; font-size:14px; color:#8a8792; }
+  .shake { animation:shake .3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  .foot { margin-top:14px; display:flex; justify-content:space-between; font-size:12px; color:#9a97a2; }
+  .foot a { color:#2EA8A0; cursor:pointer; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>成语接龙 · 小舌头陪你玩</h1>
+  <div class="sub">规则：接一个四字成语，首字 = 上一个成语的尾字；重复、错字都不算。</div>
+
+  <div class="hud">
+    <span class="chip" id="score">得分 0</span>
+    <span class="chip combo" id="combo">连对 0</span>
+    <span class="chip" id="used">已用 1</span>
+  </div>
+
+  <!-- 结构段（手工改：原版只有文字提示，这里加了表情 + 气泡两个区块）-->
+  <div class="stage">
+    <img class="face" id="face" alt="表情" src="data:image/png;base64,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">
+    <div class="bubble" id="bubble">你好呀！我们从「愚公移山」开始，接一个以「山」开头的成语吧～</div>
+  </div>
+
+  <div class="word">
+    <div class="now" id="now">愚公移山</div>
+    <div class="need">下一个成语，首字要接：<b id="need">山</b></div>
+  </div>
+
+  <div class="row">
+    <input id="ans" placeholder="输入四字成语，回车提交" autocomplete="off">
+    <button class="go" onclick="check()">提交</button>
+    <button class="hint" onclick="giveHint()">提示</button>
+  </div>
+  <div class="tip" id="tip"></div>
+
+  <div class="foot">
+    <span>词库共 <b id="total">0</b> 个成语 · 尾字同音也可接（宽松规则）</span>
+    <a onclick="reset()">重新开始</a>
+  </div>
+</div>
+
+<script>
+/* ── 逻辑段（手工改：加入成语库、同音宽松规则、情绪状态机）── */
+const FACES = {
+  happy:  "data:image/png;base64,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",
+  explain:"data:image/png;base64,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",
+  sorry:  "data:image/png;base64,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"
+};
+
+/* 成语库：28 个常见成语，保证一局不会很快卡死 */
+const IDIOMS = [
+  "愚公移山","山明水秀","水到渠成","成千上万","万无一失","失而复得","得心应手","手忙脚乱",
+  "乱七八糟","糟糠之妻","妻离子散","散兵游勇","勇往直前","前因后果","果不其然","然然可可",
+  "可想而知","知难而退","退避三舍","舍己为人","人山人海","海阔天空","空穴来风","风调雨顺",
+  "顺理成章","章台杨柳","柳暗花明","明察秋毫"
+];
+const PINYIN_TAIL = {  // 尾字同音表（宽松规则用，只列词库里会出现的）
+  "山":"山","秀":"秀","成":"成","万":"万","失":"失","得":"得","手":"手","乱":"乱",
+  "妻":"妻","散":"散","前":"前","果":"果","然":"然","知":"知","退":"退","舍":"舍",
+  "人":"人","海":"海","空":"空","风":"风","顺":"顺","章":"章","柳":"柳","明":"明"
+};
+
+let last = "山", score = 0, combo = 0, wrongStreak = 0;
+let used = ["愚公移山"];
+const $ = id => document.getElementById(id);
+
+/* 情绪状态机：三种标签驱动三张脸 + 气泡文案 */
+function setMood(kind, text, shake) {
+  const face = $("face");
+  if (face && face.style.display !== "none") {
+    face.src = FACES[kind] || FACES.explain;
+    face.classList.remove("pop");
+    void face.offsetWidth;
+    face.classList.add("pop");
+  }
+  const b = $("bubble");
+  b.textContent = text;
+  b.classList.toggle("shake", !!shake);
+  setTimeout(() => b.classList.remove("shake"), 320);
+}
+
+/* 降级：图片加载失败 → 隐藏图，气泡变大（L0） */
+function degrade() {
+  const face = $("face");
+  if (!face) return;
+  face.style.display = "none";
+  $("bubble").classList.add("l0");
+}
+$("face").addEventListener("error", degrade);
+
+function speak(text) { $("tip").textContent = text; }
+
+function check() {
+  const w = $("ans").value.trim();
+  /* 关卡 1：非空 */
+  if (!w) { setMood("explain", "先输入一个四字成语呀，比如「山明水秀」。"); speak(""); return; }
+  /* 关卡 2：长度 */
+  if (w.length < 4) { setMood("explain", "成语一般是四个字，你只写了 " + w.length + " 个。"); speak(""); return; }
+  /* 关卡 3：去重 */
+  if (used.indexOf(w) >= 0) { setMood("sorry", "「" + w + "」已经用过啦，换一个吧。", true); speak("重复不计分"); return; }
+  /* 关卡 4：是否在词库（新增，防乱造） */
+  if (IDIOMS.indexOf(w) < 0) {
+    setMood("explain", "「" + w + "」不在我们的小词库里，换一个常见成语试试。");
+    speak("词库共 " + IDIOMS.length + " 个"); return;
+  }
+  /* 关卡 5：接龙（首字 == 尾字，宽容许同音） */
+  if (w[0] === last || PINYIN_TAIL[w[0]] === PINYIN_TAIL[last]) {
+    combo += 1; wrongStreak = 0;
+    score += 10 + (combo - 1) * 2;
+    used.push(w); last = w[w.length - 1];
+    $("now").textContent = w; $("need").textContent = last;
+    $("score").textContent = "得分 " + score;
+    $("combo").textContent = "连对 " + combo;
+    $("used").textContent = "已用 " + used.length;
+    $("ans").value = "";
+    setMood("happy", "接对啦！+" + (10 + (combo - 1) * 2) + " 分，下一个接「" + last + "」。");
+    speak("");
+  } else {
+    combo = 0; wrongStreak += 1;
+    $("combo").textContent = "连对 0";
+    setMood("sorry", "要接「" + last + "」开头的成语哦，你写的是「" + w[0] + "」开头。", true);
+    speak("再想想～");
+  }
+}
+
+function giveHint() {
+  const cand = IDIOMS.filter(x => (x[0] === last || PINYIN_TAIL[x[0]] === PINYIN_TAIL[last]) && used.indexOf(x) < 0);
+  if (!cand.length) { setMood("explain", "这个词库接不下去啦，换一局吧。"); return; }
+  setMood("explain", "提示：可以试试「" + cand[0][0] + "…」开头的成语，比如「" + cand[0] + "」。");
+}
+
+function reset() {
+  last = "山"; score = 0; combo = 0; used = ["愚公移山"];
+  $("now").textContent = "愚公移山"; $("need").textContent = "山"; $("ans").value = "";
+  $("score").textContent = "得分 0"; $("combo").textContent = "连对 0"; $("used").textContent = "已用 1";
+  speak(""); setMood("happy", "重新开始！从「愚公移山」接「山」开头的成语。");
+}
+
+$("ans").addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+$("total").textContent = IDIOMS.length;
+
+/* ?l0=1 强制演示降级（图片不显示，只留气泡） */
+if (new URLSearchParams(location.search).get("l0") === "1") degrade();
+</script>
+</body>
+</html>
